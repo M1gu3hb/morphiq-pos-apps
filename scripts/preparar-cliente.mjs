@@ -17,17 +17,13 @@
 import { cpSync, existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { validarFicha } from '../compartido/ficha.mjs';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..');
 const leerJson = (ruta) => JSON.parse(readFileSync(ruta, 'utf8'));
 
-const CAMPOS = ['id', 'nombre', 'nombreCorto', 'appId', 'url', 'dominio', 'colores', 'icono', 'logo', 'releases', 'firma'];
-
-const COLOR = /^#[0-9a-fA-F]{6}$/;
-/** Lo que Windows no deja en el nombre de una carpeta, y los nombres que reserva. */
-const CARACTERES_PROHIBIDOS = /[<>:"/\\|?*\u0000-\u001f]/;
-const RESERVADOS = /^(?:CON|PRN|AUX|NUL|COM[0-9]|LPT[0-9])$/i;
-const NOMBRE_MAX = 60;
+/** La validación es la de `compartido/ficha.mjs`, la misma de la página de descargas. */
+export const validarCliente = validarFicha;
 
 /**
  * Tintes de respaldo de las pantallas, para navegadores sin `color-mix` (p. ej. Chromium < 111 de los
@@ -35,39 +31,6 @@ const NOMBRE_MAX = 60;
  * de los colores del cliente (ver `estilos.css`).
  */
 const TINTES_DE_RESPALDO = Object.freeze({ tenue: '#a9a59d', linea: '#3a3936', tarjeta: '#21211f' });
-
-/** El nombre del cliente también es la carpeta de `Documentos` donde guarda sus cortes (Windows). */
-function motivoDelNombre(nombre) {
-  if (typeof nombre !== 'string' || nombre.trim() === '') return 'falta el «nombre»';
-  if (nombre !== nombre.trim() || nombre.endsWith('.')) return '«nombre» no puede empezar ni terminar en espacio, ni terminar en punto (es una carpeta de Windows)';
-  if (nombre.length > NOMBRE_MAX) return `«nombre» pasa de ${NOMBRE_MAX} caracteres`;
-  if (CARACTERES_PROHIBIDOS.test(nombre)) return '«nombre» lleva un carácter que Windows no deja en una carpeta';
-  if (RESERVADOS.test(nombre)) return '«nombre» es un nombre que Windows reserva';
-  return null;
-}
-
-export function validarCliente(cliente) {
-  const errores = [];
-  for (const campo of CAMPOS) if (cliente[campo] === undefined) errores.push(`falta «${campo}»`);
-  if (errores.length > 0) return errores;
-  const motivo = motivoDelNombre(cliente.nombre);
-  if (motivo) errores.push(motivo);
-  for (const color of ['fondo', 'texto', 'acento']) {
-    if (!COLOR.test(cliente.colores?.[color] ?? '')) errores.push(`«colores.${color}» debe ser #rrggbb`);
-  }
-  let url;
-  try {
-    url = new URL(cliente.url);
-  } catch {
-    return [...errores, '«url» no es una URL'];
-  }
-  if (url.protocol !== 'https:') errores.push('«url» debe ser https');
-  if (url.hostname !== cliente.dominio) errores.push('«url» no es del «dominio» permitido');
-  if (!/^[a-z0-9.-]+$/.test(cliente.dominio)) errores.push('«dominio» no es un nombre de host');
-  if (/[*/:]/.test(cliente.dominio)) errores.push('«dominio» es un host exacto, sin comodines ni rutas');
-  if (!/^[a-z][a-z0-9]*(\.[a-z][a-z0-9]*)+$/.test(cliente.appId)) errores.push('«appId» no es válido');
-  return errores;
-}
 
 export function marcaJs(cliente, version) {
   const marca = {
@@ -102,7 +65,7 @@ export function preparar(id, { raizDeClientes = RAIZ, salida = RAIZ } = {}) {
   const ficha = join(raizDeClientes, 'clientes', `${id}.json`);
   if (!existsSync(ficha)) throw new Error(`No existe clientes/${id}.json`);
   const cliente = leerJson(ficha);
-  const errores = validarCliente(cliente);
+  const errores = validarFicha(cliente, { idEsperado: id });
   if (errores.length > 0) throw new Error(`clientes/${id}.json: ${errores.join('; ')}`);
 
   const version = leerJson(join(RAIZ, 'version.json'));

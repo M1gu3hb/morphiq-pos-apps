@@ -80,10 +80,12 @@ test('Don Poncho: lo generado no lleva nada de Morphiq (nombre, dominio, appId, 
 test('los colores de las pantallas salen del cliente', () => {
   const raiz = mkdtempSync(join(tmpdir(), 'preparar-fixture-'));
   try {
-    const ficha = { ...leerFicha('don-poncho'), id: 'tienda-prueba', colores: { fondo: '#102030', texto: '#f0e0d0', acento: '#0a8f4e' } };
-    mkdirSync(join(raiz, 'clientes', 'don-poncho'), { recursive: true });
-    cpSync(join(RAIZ, 'clientes', ficha.icono), join(raiz, 'clientes', ficha.icono));
-    cpSync(join(RAIZ, 'clientes', ficha.logo), join(raiz, 'clientes', ficha.logo));
+    const base = leerFicha('don-poncho');
+    // La ficha de un cliente apunta a SU carpeta (clientes/<id>/): se copian los PNG de prueba ahí.
+    const ficha = { ...base, id: 'tienda-prueba', icono: 'tienda-prueba/icono-512.png', logo: 'tienda-prueba/logo.png', colores: { fondo: '#102030', texto: '#f0e0d0', acento: '#0a8f4e' } };
+    mkdirSync(join(raiz, 'clientes', 'tienda-prueba'), { recursive: true });
+    cpSync(join(RAIZ, 'clientes', base.icono), join(raiz, 'clientes', ficha.icono));
+    cpSync(join(RAIZ, 'clientes', base.logo), join(raiz, 'clientes', ficha.logo));
     writeFileSync(join(raiz, 'clientes', 'tienda-prueba.json'), JSON.stringify(ficha));
     const destino = join(raiz, 'out');
     preparar('tienda-prueba', { raizDeClientes: raiz, salida: destino });
