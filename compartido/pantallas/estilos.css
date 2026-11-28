@@ -1,12 +1,12 @@
 /* Las pantallas propias de la app (Diagnóstico, Sin internet, Acerca de). Sin red: nada externo. */
 :root {
-  --fondo: #161614;
-  --texto: #f4efe6;
-  --acento: #c0392b;
+  --fondo: {{fondo}};
+  --texto: {{texto}};
+  --acento: {{acento}};
   /* Valores fijos primero: los POS viejos traen navegadores sin `color-mix` (Chromium < 111). */
-  --tenue: #a9a59d;
-  --linea: #3a3936;
-  --tarjeta: #21211f;
+  --tenue: {{tenue}};
+  --linea: {{linea}};
+  --tarjeta: {{tarjeta}};
   --bien: #7fbf6a;
   --mal: #e8836f;
   --letra: 'Segoe UI Variable Text', 'Segoe UI', Roboto, 'Noto Sans', system-ui, sans-serif;

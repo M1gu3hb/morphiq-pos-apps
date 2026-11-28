@@ -1,0 +1,8 @@
+{
+  "name": "morphiq-pos-apps",
+  "private": true,
+  "description": "Raíz del repo: sólo el juego de pruebas de scripts/ (el resto vive en cada carpeta).",
+  "scripts": {
+    "test": "node --test \"scripts/pruebas/*.test.mjs\""
+  }
+}
