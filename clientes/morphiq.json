@@ -16,5 +16,6 @@
     "repo": "M1gu3hb/morphiq-pos-apps",
     "canal": "canal-morphiq"
   },
-  "firma": "Hecho por MORPHIQ"
+  "firma": "Hecho por MORPHIQ",
+  "firmaSha256": ""
 }

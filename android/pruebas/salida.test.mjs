@@ -35,7 +35,7 @@ function taller() {
       writeFileSync(apkRelease, `release-de-${id}`);
       writeFileSync(apkDepuracion, `debug-de-${id}`);
     },
-    huellaDeLaApk: () => FIRMA_FALSA,
+    huellaDeLaApk: () => [FIRMA_FALSA],
   });
   return { base, firma, dependencias, llamadas, limpiar: () => rmSync(base, { recursive: true, force: true }) };
 }
