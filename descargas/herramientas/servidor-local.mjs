@@ -3,7 +3,7 @@
  * Sirve en local lo que dejó `construir.mjs`, como lo hace Vercel: `/marca/*` de `static/` y todo
  * lo demás a la función empacada (la misma que se despliega).
  *
- *   CLIENTE=don-poncho node construir.mjs && PUERTO=3210 node herramientas/servidor-local.mjs
+ *   CLIENTE=<id> node herramientas/construir-local.mjs && PUERTO=3210 node herramientas/servidor-local.mjs
  *
  * Para probar sin GitHub: DESCARGAS_GITHUB=http://127.0.0.1:<puerto> (ver src/montar.mjs).
  */

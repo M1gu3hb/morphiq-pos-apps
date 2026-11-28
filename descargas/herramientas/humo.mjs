@@ -3,7 +3,7 @@
  * HUMO de las descargas: /windows y /android responden 302, y el archivo al que mandan existe (HEAD
  * 200, siguiendo los redirects de GitHub) con su tamaño.
  *
- *   BASE_URL=https://don-poncho-apps.vercel.app node herramientas/humo.mjs
+ *   BASE_URL=<la página desplegada del cliente> node herramientas/humo.mjs
  */
 const BASE = process.env.BASE_URL ?? 'http://127.0.0.1:3210';
 const ESPERADO = {

@@ -1,12 +1,14 @@
-# Instalar POS Don Poncho en cada aparato
+# Instalar la app del cliente en cada aparato
+
+Vale para cualquier cliente de `clientes/`: **POS Don Poncho** (`don-poncho`) y **Morphiq POS** (`morphiq`, el maestro). En el resto del texto, «el cliente» es el que corresponda: su nombre sale de `clientes/<id>.json`, y los archivos y las páginas de descarga llevan ese nombre. Los ejemplos de abajo son los de Don Poncho; con Morphiq cambia el nombre (`Morphiq-POS-Setup-x.y.z.exe`, `Morphiq-POS-x.y.z.apk`) y la página de descargas. Cómo se construye y se publica cada uno: `docs/CLIENTE-MORPHIQ.md`.
 
 Para Miguel, el día de la instalación. Sin contraseñas aquí: la del laboratorio de hardware la
-tecleas tú; los PIN del personal están en `_PRIVADO`.
+tecleas tú; los PIN del personal los tiene Miguel, fuera de este repo.
 
 Las apps abren **el POS de producción** a pantalla completa, imprimen directo (sin el diálogo del
 navegador), abren el cajón y se actualizan solas. Todo lo demás vive en la web.
 
-- **Descargas:** en el navegador del aparato, teclea **don-poncho-apps.vercel.app** y toca el botón
+- **Descargas:** en el navegador del aparato, teclea la dirección corta de la página del cliente (Don Poncho: **don-poncho-apps.vercel.app**) y toca el botón
   resaltado (siempre trae la versión más nueva). Para un teléfono, escanea el QR de esa página.
   También: <https://github.com/M1gu3hb/morphiq-pos-apps/releases>
 - Copia local: `D:\MIS PROYECTOS\MORPHIQ POS\Apps\`
@@ -17,7 +19,7 @@ navegador), abren el cajón y se actualizan solas. Todo lo demás vive en la web
 2. **«Windows protegió su PC»:** sale la primera vez porque el instalador no lleva firma de código.
    Toca **«Más información»** y luego **«Ejecutar de todas formas»**.
 3. Se instala sola para ese usuario de Windows (no pide administrador) y deja el acceso directo
-   «POS Don Poncho» en el escritorio. Al terminar se abre.
+   «POS Don Poncho» (el nombre del cliente) en el escritorio. Al terminar se abre.
 4. **La primera vez abre «Diagnóstico de este aparato».** Tómale una captura (o «Copiar
    diagnóstico») y mándamela: con eso se decide cómo imprime ese POS. Luego **«Abrir el POS»**.
 5. Desde entonces abre directo el POS, a pantalla completa, y arranca sola con Windows.
@@ -158,7 +160,7 @@ Marca cada una en cada aparato:
 | «La impresora de red se indica con su dirección IP completa…» o «Sólo se imprime en red hacia direcciones de tu red local» (desde la 1.0.1) | En el laboratorio, escribe la **IP** de la impresora (por ejemplo `192.168.1.50`), no su nombre. Una impresora de red siempre está en la red del negocio. |
 | En Windows: «La impresora «…» no está instalada en este equipo» (desde la 1.0.1) | Instálala en Windows (Configuración → Impresoras) o elige otra de la lista del laboratorio. La app sólo imprime en las que Windows tiene instaladas. |
 | En el POS con Android el POS no abre y dice «Sin conexión», pero sí hay internet | Revisa la **fecha y la hora** del aparato (deben estar en automático). Con la fecha mal, el aparato rechaza la conexión segura. |
-| En Windows el PDF del corte no aparece en `Documentos\POS Don Poncho\Cortes\AAAA-MM\` (desde la 1.0.2) | Los cortes se guardan solos ahí al cerrar la caja. Si el POS avisó que no se pudo (por ejemplo, el archivo está abierto en otro programa), ciérralo y toca «Guardar en la carpeta» en Registros → Cortes. «Abrir carpeta» la abre en el Explorador. Con la 1.0.1 el PDF se baja como en un navegador. |
+| En Windows el PDF del corte no aparece en `Documentos\<nombre del cliente>\Cortes\AAAA-MM\` (desde la 1.0.2) | Los cortes se guardan solos ahí al cerrar la caja. Si el POS avisó que no se pudo (por ejemplo, el archivo está abierto en otro programa), ciérralo y toca «Guardar en la carpeta» en Registros → Cortes. «Abrir carpeta» la abre en el Explorador. Con la 1.0.1 el PDF se baja como en un navegador. |
 | La app no abre el POS | «Sin internet, reintentando…» vuelve sola. Si no, `Ctrl`+`Shift`+`M` → Recargar. |
 | No imprime nada directo | Siempre queda el navegador: el botón «Imprimir con el navegador» abre el diálogo de siempre. |
 | Reimprimir sin internet | En la pantalla «Sin internet»: «Reimprimir el último ticket» (sale marcado como reimpresión). |
@@ -167,6 +169,6 @@ Un error de impresión **nunca deshace el cobro**: la venta ya quedó; lo que fa
 
 ## 6 · Las llaves
 
-El keystore de Android y su archivo de firma están en `D:\MIS PROYECTOS\MORPHIQ POS\_PRIVADO\apps\`.
+El keystore de Android y su archivo de firma viven fuera de este repo (la ruta del archivo de firma se pasa en `MORPHIQ_FIRMA`).
 **Respáldalos fuera de la laptop (USB o Drive).** Si se pierde el keystore, la APK ya no se puede
 actualizar: habría que desinstalarla y reinstalarla a mano en cada POS.

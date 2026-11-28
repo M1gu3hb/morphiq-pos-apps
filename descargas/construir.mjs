@@ -2,7 +2,7 @@
 /**
  * CONSTRUYE LA PÁGINA DE DESCARGAS DE UN CLIENTE, con la Build Output API de Vercel:
  *
- *   CLIENTE=don-poncho node construir.mjs
+ *   CLIENTE=<id> node construir.mjs        (el id de clientes/<id>.json: don-poncho, morphiq…)
  *
  * Deja en `.vercel/output/`:
  *   static/marca/logo-<huella>.png    el logo de `clientes/<id>.json`, reducido (cachea un año)
@@ -21,11 +21,13 @@ import { fileURLToPath } from 'node:url';
 import { build } from 'esbuild';
 import sharp from 'sharp';
 import { datosDePagina, leerFicha } from './src/cliente.mjs';
+import { ajustesDePrueba } from './src/montar.mjs';
 import { crearFuente } from './src/releases.mjs';
 
 const AQUI = dirname(fileURLToPath(import.meta.url));
 const RAIZ_REPO = join(AQUI, '..');
-const SALIDA = join(AQUI, '.vercel', 'output');
+// Vercel pide `.vercel/output`. `DESCARGAS_SALIDA` sólo existe para probar la construcción en otra carpeta.
+const SALIDA = process.env.DESCARGAS_SALIDA || join(AQUI, '.vercel', 'output');
 const ESTATICOS = join(SALIDA, 'static');
 const FUNCION = join(SALIDA, 'functions', 'index.func');
 
@@ -49,7 +51,7 @@ async function imagen(origen, nombre, redimensionar) {
 
 async function principal() {
   const id = process.env.CLIENTE;
-  if (!id) throw new Error('Falta la variable CLIENTE (p. ej. CLIENTE=don-poncho).');
+  if (!id) throw new Error('Falta la variable CLIENTE (el id de clientes/<id>.json).');
   const ficha = leerFicha(RAIZ_REPO, id);
   const cliente = datosDePagina(ficha);
 
@@ -73,7 +75,8 @@ async function principal() {
     icono: { ruta: icono.ruta },
   };
 
-  const fuente = crearFuente({ repo: cliente.repo, canal: cliente.canal, prefijo: cliente.prefijo });
+  // Sólo hacia localhost (ver `ajustesDePrueba`): las pruebas construyen contra un GitHub falso, nunca el de verdad.
+  const fuente = crearFuente({ repo: cliente.repo, canal: cliente.canal, prefijo: cliente.prefijo, ...ajustesDePrueba() });
   const conocida = await fuente.obtener();
   if (!conocida?.windows && !conocida?.android) {
     throw new Error(`No se pudo leer ninguna versión de ${cliente.repo} (canal ${cliente.canal}).`);

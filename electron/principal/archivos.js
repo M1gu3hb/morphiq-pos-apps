@@ -2,7 +2,7 @@
 /**
  * `MorphiqApp.archivos` (1.0.2): la ÚNICA excepción a «el puente no toca archivos».
  *
- * Guarda el PDF de un corte de caja en `Documentos\POS Don Poncho\Cortes\AAAA-MM\` y abre esa carpeta
+ * Guarda el PDF de un corte de caja en `Documentos\<nombre del cliente>\Cortes\AAAA-MM\` y abre esa carpeta
  * en el Explorador. Los cerrojos:
  *
  *  1. SÓLO PDF: el contenido (base64) tiene que empezar con la firma `%PDF-` y no pasar de `MAX_BYTES`.
@@ -166,7 +166,7 @@ function crearArchivos({ carpetaDocumentos, carpetaDeLaApp, shell, registrar, fs
     return turno;
   }
 
-  /** Abre `Documentos\POS Don Poncho\Cortes` y NINGUNA otra: no lee argumentos. */
+  /** Abre `Documentos\<nombre del cliente>\Cortes` y NINGUNA otra: no lee argumentos. */
   async function abrirCarpeta() {
     try {
       await fs.mkdir(carpetaDeCortes, { recursive: true });

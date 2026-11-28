@@ -11,8 +11,8 @@ los guiones usan `%LOCALAPPDATA%\Android\Sdk`.
 ```bash
 cd android
 npm install
-MORPHIQ_FIRMA="<ruta>/firma.properties" npm run construir   # APK firmada → salida/
-npm run probar                                               # pruebas JVM (JUnit)
+MORPHIQ_FIRMA="<ruta>/firma.properties" npm run construir -- <cliente>   # APK firmada → salida/
+npm run probar -- <cliente>                                               # pruebas JVM (JUnit)
 ```
 
 `firma.properties` (llaves `storeFile`, `storePassword`, `keyAlias`, `keyPassword`) vive FUERA del
@@ -22,8 +22,8 @@ que se sube al canal de GitHub Releases del cliente.
 
 ## Variante de depuración (sólo para Miguel y para quien depura)
 
-`npm run construir:depuracion` (o `node scripts/construir.mjs don-poncho --depuracion`) corre `assembleDebug` y deja
-`salida/POS-<cliente>-<version>-depuracion.apk`. Es OTRA app: paquete `<appId>.debug`, nombre «POS Don Poncho ·
+`npm run construir:depuracion -- <cliente>` (o `node scripts/construir.mjs <cliente> --depuracion`) corre `assembleDebug` y deja
+`salida/POS-<cliente>-<version>-depuracion.apk`. Es OTRA app: paquete `<appId>.debug`, nombre «<nombre del cliente> ·
 depuración», firmada con la llave de depuración local de Android (no pide `MORPHIQ_FIRMA`), con el WebView
 depurable (`chrome://inspect` por USB) y sin buscar actualizaciones. La `release` nunca es depurable
 (`debuggable false` y `setWebContentsDebuggingEnabled(BuildConfig.DEBUG)`; lo vigila `pruebas/construccion.test.mjs`).

@@ -66,3 +66,13 @@ export function datosDePagina(ficha) {
     zonaHoraria: ficha.zonaHoraria ?? ZONA_PREDETERMINADA,
   };
 }
+
+/**
+ * Cómo se llaman los instaladores de un cliente en su release: el `.exe` lo arma electron-builder con el
+ * nombre del cliente (los espacios, guiones) y el `.apk` lo nombra el guion de Android (sin acentos).
+ * Es lo que ofrece la página; `latest.yml` y `android.json` del canal dicen lo mismo.
+ */
+export function nombresDeArchivo(ficha, version) {
+  const apk = ficha.nombre.normalize('NFD').replace(/\p{M}+/gu, '').replace(/[^A-Za-z0-9]+/g, '-').replace(/^-|-$/g, '');
+  return { windows: `${ficha.nombre.replace(/\s+/g, '-')}-Setup-${version}.exe`, android: `${apk}-${version}.apk` };
+}

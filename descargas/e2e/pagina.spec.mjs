@@ -2,6 +2,17 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { test, expect } from '@playwright/test';
 import { UA } from '../pruebas/agentes.mjs';
+import { enExpresion, instaladores, POS, PREFIJO } from './cliente.mjs';
+
+/**
+ * Una expresión para el nombre de un instalador con CUALQUIER versión: se le da el nombre con «0.0.0».
+ * Con `antes`, lo que va antes del nombre (la ruta del release, con la misma versión: `<antes>X.Y.Z/<archivo X.Y.Z>`).
+ */
+function conVersion(nombre, antes = null) {
+  const hasta = enExpresion(nombre).replace('0\\.0\\.0', '(\\d+\\.\\d+\\.\\d+)');
+  if (antes === null) return new RegExp(`^${hasta.replace('(\\d+\\.\\d+\\.\\d+)', '\\d+\\.\\d+\\.\\d+')}$`);
+  return new RegExp(`${enExpresion(antes)}(\\d+\\.\\d+\\.\\d+)/${hasta.replace('(\\d+\\.\\d+\\.\\d+)', '\\1')}$`);
+}
 
 /**
  * La página en los aparatos reales que la van a abrir. Corre en local (GitHub falso) y contra
@@ -53,7 +64,7 @@ for (const aparato of APARATOS) {
         await expect(avisos).toHaveCount(0);
       }
       if (aparato.nombre === 'iphone') {
-        await expect(page.getByRole('link', { name: 'Abrir el POS' })).toHaveAttribute('href', /^https:\/\/pos-don-poncho\.vercel\.app\//);
+        await expect(page.getByRole('link', { name: 'Abrir el POS' })).toHaveAttribute('href', new RegExp(`^${enExpresion(POS.origin)}(/|$)`));
       }
       await sinDesbordeHorizontal(page);
       await page.screenshot({ path: captura(aparato.nombre), fullPage: true });
@@ -108,7 +119,7 @@ test.describe('JavaScript apagado', () => {
     await expect(boton(page, 'android')).toContainText(VERSION);
     await expect(page.locator('svg.qr-codigo')).toBeVisible();
     const [descarga] = await Promise.all([page.waitForEvent('download'), boton(page, 'android').click()]);
-    expect(descarga.suggestedFilename()).toMatch(/^POS-Don-Poncho-\d+\.\d+\.\d+\.apk$/);
+    expect(descarga.suggestedFilename()).toMatch(conVersion(instaladores('0.0.0').android));
     await descarga.cancel();
     await page.screenshot({ path: captura('sin-javascript') });
   });
@@ -136,8 +147,8 @@ test('noindex y robots.txt', async ({ page, request }) => {
 
 test('/windows y /android: 302 al archivo del release de su versión', async ({ request }) => {
   for (const [ruta, archivo] of [
-    ['/windows', /\/releases\/download\/don-poncho-v(\d+\.\d+\.\d+)\/POS-Don-Poncho-Setup-\1\.exe$/],
-    ['/android', /\/releases\/download\/don-poncho-v(\d+\.\d+\.\d+)\/POS-Don-Poncho-\1\.apk$/],
+    ['/windows', conVersion(instaladores('0.0.0').windows, `/releases/download/${PREFIJO}`)],
+    ['/android', conVersion(instaladores('0.0.0').android, `/releases/download/${PREFIJO}`)],
   ]) {
     const respuesta = await request.get(ruta, { maxRedirects: 0 });
     expect(respuesta.status()).toBe(302);
