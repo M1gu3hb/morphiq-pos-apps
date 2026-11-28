@@ -18,7 +18,7 @@ const nodefs = require('node:fs');
 const path = require('node:path');
 const crypto = require('node:crypto');
 
-const CARPETA_DE_LA_APP = 'POS Don Poncho';
+/** La carpeta de la app dentro de `Documentos` es el nombre del cliente (`cliente.nombre`): no hay una por omisión. */
 const CARPETA_DE_CORTES = 'Cortes';
 /** 20 MiB: un corte largo son varias páginas PNG; un PDF de más es otra cosa. */
 const MAX_BYTES = 20 * 1024 * 1024;
@@ -104,14 +104,22 @@ function validarGuardado(datos) {
 /**
  * @param {{
  *   carpetaDocumentos: string,
+ *   carpetaDeLaApp: string,
  *   shell: { openPath: (ruta: string) => Promise<string> },
  *   registrar: (mensaje: string) => void,
  *   fs?: typeof import('node:fs').promises,
  *   armarNombre?: (folio: string, fecha: string) => string,
- * }} deps `armarNombre` existe para probar el cerrojo de la carpeta; en la app es siempre `nombreDelCorte`.
+ * }} deps `carpetaDeLaApp` es el nombre del cliente. `armarNombre` existe para probar el cerrojo de la carpeta; en la app es siempre `nombreDelCorte`.
  */
-function crearArchivos({ carpetaDocumentos, shell, registrar, fs = nodefs.promises, armarNombre = nombreDelCorte }) {
-  const carpetaDeCortes = path.resolve(carpetaDocumentos, CARPETA_DE_LA_APP, CARPETA_DE_CORTES);
+/** El nombre de la carpeta de la app: una sola carpeta dentro de Documentos, nunca una ruta ni «..». */
+function validarCarpetaDeLaApp(nombre) {
+  const sirve = typeof nombre === 'string' && nombre.trim() !== '' && nombre !== '.' && nombre !== '..' && !/[\\/:]/.test(nombre);
+  if (!sirve) throw new Error('crearArchivos: falta el nombre de la carpeta de la app (el nombre del cliente), una sola carpeta dentro de Documentos.');
+  return nombre;
+}
+
+function crearArchivos({ carpetaDocumentos, carpetaDeLaApp, shell, registrar, fs = nodefs.promises, armarNombre = nombreDelCorte }) {
+  const carpetaDeCortes = path.resolve(carpetaDocumentos, validarCarpetaDeLaApp(carpetaDeLaApp), CARPETA_DE_CORTES);
   // Un guardado a la vez: dos del mismo corte no se pisan al reemplazar el archivo.
   let cola = Promise.resolve();
 
@@ -177,4 +185,4 @@ function crearArchivos({ carpetaDocumentos, shell, registrar, fs = nodefs.promis
   return { guardar, abrirCarpeta, carpetaDeCortes };
 }
 
-module.exports = { crearArchivos, estaDentro, nombreDelCorte, MAX_BYTES, CARPETA_DE_LA_APP, CARPETA_DE_CORTES };
+module.exports = { crearArchivos, estaDentro, nombreDelCorte, MAX_BYTES, CARPETA_DE_CORTES };

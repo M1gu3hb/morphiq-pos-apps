@@ -129,7 +129,7 @@ function crearAplicacion({ electron, cliente, rutas, almacen, registrar, opcione
   }
 
   // --- los PDF de los cortes (1.0.2) ----------------------------------------------------------
-  const archivos = crearArchivos({ carpetaDocumentos: app.getPath('documents'), shell, registrar });
+  const archivos = crearArchivos({ carpetaDocumentos: app.getPath('documents'), carpetaDeLaApp: cliente.nombre, shell, registrar });
 
   const { metodos, modoLigero } = crearMetodos({
     cliente,

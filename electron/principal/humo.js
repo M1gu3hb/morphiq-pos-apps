@@ -51,6 +51,9 @@ async function capturar(web, ruta) {
   console.warn(`  (sin captura ${path.basename(ruta)}: ${ultimo})`);
 }
 
+/** El nombre del cliente entra literal en la expresión regular de la página de prueba. */
+const escaparRegExp = (texto) => texto.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+
 /**
  * @param {{
  *   electron: typeof import('electron'), cliente: import('./contexto').Cliente, rutas: ReturnType<typeof import('./contexto').rutasDeLaApp>,
@@ -266,7 +269,7 @@ async function correrHumo({ electron, cliente, rutas, almacen, registrar, crearA
       })()`);
       const texto = Buffer.concat(recibido).toString('latin1');
       exigir(r.prueba.ok && r.cajon.ok, `prueba/cajón por red: ${JSON.stringify([r.prueba, r.cajon])}`);
-      exigir(/POS Don Poncho\n.*\nPagina de prueba\nConexion: red 127\.0\.0\.1:\d+/.test(texto), 'La página de prueba no llegó completa');
+      exigir(new RegExp(`${escaparRegExp(cliente.nombre)}\\n.*\\nPagina de prueba\\nConexion: red 127\\.0\\.0\\.1:\\d+`).test(texto), 'La página de prueba no llegó completa');
       exigir(texto.includes('ABCABC'), 'Las 2 copias de ABC no llegaron');
       exigir(r.r1.ok && r.r1.estado === 'enviado' && r.r1.bytes === 6, `r1: ${JSON.stringify(r.r1)}`);
       exigir(r.r2.estado === 'duplicado', 'El mismo id debía responder duplicado');

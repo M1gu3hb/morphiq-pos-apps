@@ -23,7 +23,7 @@ function armar(extra = {}) {
   const abiertas = [];
   const shell = { openPath: async (ruta) => (abiertas.push(ruta), '') };
   const registros = [];
-  const archivos = crearArchivos({ carpetaDocumentos: documentos, shell, registrar: (m) => registros.push(m), ...extra });
+  const archivos = crearArchivos({ carpetaDocumentos: documentos, carpetaDeLaApp: 'POS Don Poncho', shell, registrar: (m) => registros.push(m), ...extra });
   const carpeta = path.join(documentos, 'POS Don Poncho', 'Cortes');
   const limpiar = () => fs.rmSync(documentos, { recursive: true, force: true });
   return { documentos, carpeta, archivos, abiertas, registros, limpiar };
@@ -284,7 +284,7 @@ test('guardar: nunca lanza; un disco que falla vuelve como resultado con un moti
     // Documentos ES un archivo: no se puede crear nada debajo.
     const archivoComoCarpeta = path.join(t.documentos, 'no-es-carpeta');
     fs.writeFileSync(archivoComoCarpeta, 'x');
-    const roto = crearArchivos({ carpetaDocumentos: archivoComoCarpeta, shell: { openPath: async () => '' }, registrar: (m) => t.registros.push(m) });
+    const roto = crearArchivos({ carpetaDocumentos: archivoComoCarpeta, carpetaDeLaApp: 'POS Don Poncho', shell: { openPath: async () => '' }, registrar: (m) => t.registros.push(m) });
     const r = await roto.guardar(BUENO);
     assert.deepEqual([r.ok, r.codigo], [false, 'NO_SE_PUDO']);
     assert.match(r.mensaje, /[a-záéíóú]/i);
@@ -433,4 +433,26 @@ test('aplicacion: los dos métodos de archivos se registran con la regla «sólo
   assert.match(fuente, /reglas: \{ 'archivos\.guardar': soloProduccion, 'archivos\.abrirCarpeta': soloProduccion \}/);
   assert.match(fuente, /crearArchivos\(\{ carpetaDocumentos: app\.getPath\('documents'\)/, 'la carpeta sale de Documentos del usuario');
   assert.match(fuente, /registrarPuente\(\{[^}]*reglas/s, 'las reglas llegan a registrarPuente');
+});
+
+test('la carpeta de los cortes es la del CLIENTE: con «Morphiq POS» el PDF va a Documentos\\Morphiq POS\\Cortes y no queda rastro de otro nombre', async () => {
+  const t = armar({ carpetaDeLaApp: 'Morphiq POS' });
+  try {
+    const r = await t.archivos.guardar(BUENO);
+    const esperada = path.join(t.documentos, 'Morphiq POS', 'Cortes', '2026-11', 'Corte-DPC-0102-2026-11-16.pdf');
+    assert.deepEqual([r.ok, r.estado, r.ruta], [true, 'guardado', esperada]);
+    assert.deepEqual(arbol(t.documentos), ['Morphiq POS', 'Morphiq POS/Cortes', 'Morphiq POS/Cortes/2026-11', 'Morphiq POS/Cortes/2026-11/Corte-DPC-0102-2026-11-16.pdf']);
+    const abrir = await t.archivos.abrirCarpeta();
+    assert.equal(abrir.ok, true);
+    assert.deepEqual(t.abiertas, [path.join(t.documentos, 'Morphiq POS', 'Cortes')]);
+  } finally {
+    t.limpiar();
+  }
+});
+
+test('sin nombre de carpeta, o con uno que se sale de Documentos, el módulo no arranca (no hay carpeta por omisión)', () => {
+  const base = { carpetaDocumentos: os.tmpdir(), shell: { openPath: async () => '' }, registrar: () => {} };
+  for (const malo of [undefined, '', '  ', '..', '.', 'a/b', 'a\\b', '..\\x', 'C:\\x', 42, null]) {
+    assert.throws(() => crearArchivos({ ...base, carpetaDeLaApp: malo }), /carpeta/i, `«${String(malo)}»`);
+  }
 });

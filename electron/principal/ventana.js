@@ -50,7 +50,7 @@ function crearGestorDeVentana(deps) {
       show: !oculta,
       fullscreen: !oculta && quiereCompleta(),
       autoHideMenuBar: true,
-      backgroundColor: '#161614',
+      backgroundColor: cliente.colores.fondo,
       title: cliente.nombre,
       icon: rutas.icono,
       webPreferences: {

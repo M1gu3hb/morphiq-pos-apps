@@ -4,12 +4,12 @@ const fs = require('node:fs');
 const path = require('node:path');
 
 const RAIZ = path.join(__dirname, '..');
-const CAMPOS_DEL_CLIENTE = ['id', 'nombre', 'nombreCorto', 'url', 'dominio', 'releases', 'version'];
+const CAMPOS_DEL_CLIENTE = ['id', 'nombre', 'nombreCorto', 'url', 'dominio', 'colores', 'releases', 'version'];
 
 /**
  * @typedef {{
  *   id: string, nombre: string, nombreCorto: string, appId: string, url: string, dominio: string,
- *   releases: { repo: string, canal: string }, version: string, firma: string,
+ *   colores: { fondo: string, texto: string, acento: string }, releases: { repo: string, canal: string }, version: string, firma: string,
  * }} Cliente
  */
 

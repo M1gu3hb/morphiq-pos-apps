@@ -1,6 +1,6 @@
 'use strict';
 /**
- * `npm run construir` arma el instalador de Windows en `salida/`; con `--legado` arma la variante
+ * `npm run construir -- <cliente>` arma el instalador de Windows en `salida/`; con `--legado` arma la variante
  * Windows 7/8 (Electron 22, ia32, `-win7`, canal `win7`).
  */
 const { execFileSync } = require('node:child_process');
@@ -24,8 +24,8 @@ function comprobarCanal({ legado }) {
   console.log(`> ${path.basename(archivo)} anuncia la versión ${anunciada}`);
 }
 
-function construir({ legado }) {
-  console.log(`> preparar cliente: ${preparar()}`);
+function construir({ legado, cliente }) {
+  console.log(`> preparar cliente: ${preparar(cliente)}`);
   console.log(`> ayudante: ${compilarAyudante().ruta}`);
   const argumentos = [BUILDER, '--win', legado ? '--ia32' : '--x64', '--publish', 'never', '--config', 'electron-builder.config.js'];
   console.log(`> electron-builder ${legado ? '(legado: Electron 22 ia32)' : '(x64)'}`);
@@ -39,7 +39,7 @@ function construir({ legado }) {
 
 if (require.main === module) {
   try {
-    construir({ legado: process.argv.includes('--legado') });
+    construir({ legado: process.argv.includes('--legado'), cliente: process.argv.slice(2).find((a) => !a.startsWith('--')) });
   } catch (error) {
     console.error(error.message);
     process.exit(1);

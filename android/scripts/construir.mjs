@@ -2,7 +2,7 @@
 /**
  * CONSTRUYE LA APK FIRMADA DE UN CLIENTE.
  *
- *   MORPHIQ_FIRMA="<ruta>/firma.properties" npm run construir        (cliente: don-poncho)
+ *   MORPHIQ_FIRMA="<ruta>/firma.properties" npm run construir -- <cliente>
  *
  * 1. Prepara el cliente (`scripts/preparar.mjs`).
  * 2. `npx cap sync android`: copia las pantallas y la configuración a la app nativa.
@@ -12,7 +12,7 @@
  *
  * Nunca se firma con la llave de depuración: sin MORPHIQ_FIRMA no se construye.
  *
- * VARIANTE DE DEPURACIÓN (sólo para Miguel): `node scripts/construir.mjs don-poncho --depuracion`
+ * VARIANTE DE DEPURACIÓN (sólo para Miguel): `node scripts/construir.mjs <cliente> --depuracion`
  * (`npm run construir:depuracion`) corre `assembleDebug` y deja `POS-<cliente>-<version>-depuracion.apk`
  * en `salida/`. No pide MORPHIQ_FIRMA, NO toca el APK bueno ni escribe `android.json` (el canal de
  * actualización jamás debe apuntar a ella) y su nombre dice «depuracion» para que no se confunda.
@@ -109,10 +109,11 @@ function construir(id) {
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
-  const [id, ...banderas] = process.argv.slice(2);
-  const depuracion = banderas.includes('--depuracion');
+  const argumentos = process.argv.slice(2);
+  const id = argumentos.find((a) => !a.startsWith('--'));
+  const depuracion = argumentos.includes('--depuracion');
   if (!id) {
-    console.error('Uso: node scripts/construir.mjs <cliente> [--depuracion]');
+    console.error('Uso: node scripts/construir.mjs <cliente> [--depuracion]   (el cliente se dice siempre: no hay uno por omisión)');
     process.exit(2);
   }
   try {

@@ -134,7 +134,7 @@ test('contrato: la cabecera ya no dice «sin archivos» a secas: nombra la excep
   const cabecera = /\/\*\*([\s\S]*?)\*\//.exec(dts)[1];
   assert.match(cabecera, /ÚNICA EXCEPCIÓN/);
   assert.match(cabecera, /SÓLO PDF/);
-  assert.match(cabecera, /SÓLO esa carpeta[\s\S]*Documentos\\POS Don Poncho\\Cortes\\AAAA-MM/);
+  assert.match(cabecera, /SÓLO esa carpeta[\s\S]*Documentos\\<nombre del cliente>\\Cortes\\AAAA-MM/);
   assert.match(cabecera, /SÓLO el origen de producción/);
   assert.match(dts, /readonly capacidades\?: readonly Capacidad\[\];/);
   assert.match(dts, /export type Capacidad = 'archivos';/);
