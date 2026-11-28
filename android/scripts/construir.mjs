@@ -20,14 +20,17 @@
  */
 import { spawnSync } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { createRequire } from 'node:module';
 import { copyFileSync, existsSync, mkdirSync, readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { basename, dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { preparar } from './preparar.mjs';
+import { preparar as prepararCliente } from './preparar.mjs';
+
+const { carpetaDeSalida } = createRequire(import.meta.url)('../../compartido/salida.cjs');
 
 const AQUI = join(dirname(fileURLToPath(import.meta.url)), '..');
 const PROYECTO = join(AQUI, 'android');
-const SALIDA = join(AQUI, 'salida');
+const RAIZ_DE_SALIDA = AQUI;
 const APK_DE_GRADLE = join(PROYECTO, 'app', 'build', 'outputs', 'apk', 'release', 'app-release.apk');
 const APK_DE_DEPURACION = join(PROYECTO, 'app', 'build', 'outputs', 'apk', 'debug', 'app-debug.apk');
 /** El nombre de la APK de depuración termina SIEMPRE así: es lo que la distingue de la buena en `salida/`. */
@@ -55,8 +58,8 @@ function correr(comando, argumentos, cwd, entorno) {
   }
 }
 
-function entornoDeAndroid() {
-  const entorno = { ...process.env };
+function entornoDeAndroid(base = process.env) {
+  const entorno = { ...base };
   if (!entorno.ANDROID_HOME && !entorno.ANDROID_SDK_ROOT) {
     const local = process.env.LOCALAPPDATA;
     if (local) entorno.ANDROID_HOME = join(local, 'Android', 'Sdk');
@@ -64,48 +67,68 @@ function entornoDeAndroid() {
   return entorno;
 }
 
-/** Sólo la APK de depuración: no necesita firma, no toca la buena ni `android.json`. */
-function construirDepuracion(id) {
-  const cliente = preparar(id);
-  const entorno = entornoDeAndroid();
-  correr('npx', ['cap', 'sync', 'android'], AQUI, entorno);
-  const gradlew = ES_WINDOWS ? `"${join(PROYECTO, 'gradlew.bat')}"` : join(PROYECTO, 'gradlew');
-  correr(gradlew, ['assembleDebug', '--console=plain'], PROYECTO, entorno);
-  if (!existsSync(APK_DE_DEPURACION)) throw new Error('Gradle terminó pero no dejó el APK de depuración.');
-
-  mkdirSync(SALIDA, { recursive: true });
-  for (const anterior of readdirSync(SALIDA)) {
-    if (anterior.endsWith(SUFIJO_DE_ARCHIVO_DEPURACION)) rmSync(join(SALIDA, anterior), { force: true });
-  }
-  const archivo = nombreDelArchivoDeDepuracion(cliente);
-  copyFileSync(APK_DE_DEPURACION, join(SALIDA, archivo));
-  return { archivo, sha256: createHash('sha256').update(readFileSync(join(SALIDA, archivo))).digest('hex') };
+/** Lo que se inyecta en las dos construcciones: en producción son los de siempre; las pruebas los simulan. */
+function dependenciasPorOmision(sobre = {}) {
+  return {
+    entorno: process.env,
+    raizDeSalida: RAIZ_DE_SALIDA,
+    apkDeGradle: APK_DE_GRADLE,
+    apkDeDepuracion: APK_DE_DEPURACION,
+    preparar: prepararCliente,
+    correr,
+    ...sobre,
+  };
 }
 
-function construir(id) {
-  const firma = process.env.MORPHIQ_FIRMA;
+/** Sólo la APK de depuración: no necesita firma, no toca la buena ni `android.json`. */
+export function construirDepuracion(id, sobre = {}) {
+  const d = dependenciasPorOmision(sobre);
+  const cliente = d.preparar(id);
+  const entorno = entornoDeAndroid(d.entorno);
+  d.correr('npx', ['cap', 'sync', 'android'], AQUI, entorno);
+  const gradlew = ES_WINDOWS ? `"${join(PROYECTO, 'gradlew.bat')}"` : join(PROYECTO, 'gradlew');
+  d.correr(gradlew, ['assembleDebug', '--console=plain'], PROYECTO, entorno);
+  if (!existsSync(d.apkDeDepuracion)) throw new Error('Gradle terminó pero no dejó el APK de depuración.');
+
+  // Cada cliente tiene su carpeta: borrar aquí nunca toca lo de otro.
+  const salida = join(d.raizDeSalida, carpetaDeSalida(id));
+  mkdirSync(salida, { recursive: true });
+  for (const anterior of readdirSync(salida)) {
+    if (anterior.endsWith(SUFIJO_DE_ARCHIVO_DEPURACION)) rmSync(join(salida, anterior), { force: true });
+  }
+  const archivo = nombreDelArchivoDeDepuracion(cliente);
+  copyFileSync(d.apkDeDepuracion, join(salida, archivo));
+  return { archivo, salida, sha256: createHash('sha256').update(readFileSync(join(salida, archivo))).digest('hex') };
+}
+
+export function construir(id, sobre = {}) {
+  const d = dependenciasPorOmision(sobre);
+  const firma = d.entorno.MORPHIQ_FIRMA;
   if (!firma) throw new Error('Falta la variable de entorno MORPHIQ_FIRMA con la ruta de firma.properties. Sin ella no se compila el release.');
   if (!existsSync(firma)) throw new Error('MORPHIQ_FIRMA apunta a un archivo que no existe.');
 
-  const cliente = preparar(id);
-  const entorno = entornoDeAndroid();
-  correr('npx', ['cap', 'sync', 'android'], AQUI, entorno);
+  const cliente = d.preparar(id);
+  const entorno = entornoDeAndroid(d.entorno);
+  d.correr('npx', ['cap', 'sync', 'android'], AQUI, entorno);
   const gradlew = ES_WINDOWS ? `"${join(PROYECTO, 'gradlew.bat')}"` : join(PROYECTO, 'gradlew');
-  correr(gradlew, ['assembleRelease', '--console=plain'], PROYECTO, entorno);
-  if (!existsSync(APK_DE_GRADLE)) throw new Error('Gradle terminó pero no dejó el APK del release.');
+  d.correr(gradlew, ['assembleRelease', '--console=plain'], PROYECTO, entorno);
+  if (!existsSync(d.apkDeGradle)) throw new Error('Gradle terminó pero no dejó el APK del release.');
 
-  // Sólo se renuevan el APK y android.json: las notas de los hitos (HITO-*.txt) y sus copias se conservan.
-  mkdirSync(SALIDA, { recursive: true });
-  for (const anterior of readdirSync(SALIDA)) {
-    // La de depuración (si hay) también sale: «salida/» queda sólo con lo que se publica.
-    if (anterior.endsWith('.apk') || anterior === 'android.json') rmSync(join(SALIDA, anterior), { force: true });
+  // Sólo se renuevan el APK y android.json DE ESTE CLIENTE: las notas de los hitos (HITO-*.txt) se conservan
+  // y lo de los demás clientes vive en su propia carpeta, que aquí ni se mira.
+  const salida = join(d.raizDeSalida, carpetaDeSalida(id));
+  mkdirSync(salida, { recursive: true });
+  for (const anterior of readdirSync(salida)) {
+    // La de depuración (si hay) también sale: la carpeta queda sólo con lo que se publica.
+    if (anterior.endsWith('.apk') || anterior === 'android.json') rmSync(join(salida, anterior), { force: true });
   }
   const archivo = nombreDelArchivo(cliente);
-  copyFileSync(APK_DE_GRADLE, join(SALIDA, archivo));
-  const sha256 = createHash('sha256').update(readFileSync(join(SALIDA, archivo))).digest('hex');
-  const notas = process.env.MORPHIQ_NOTAS || `Versión ${cliente.version}`;
-  writeFileSync(join(SALIDA, 'android.json'), `${JSON.stringify(fichaDeActualizacion(cliente, archivo, sha256, notas), null, 2)}\n`);
-  return { archivo, sha256 };
+  copyFileSync(d.apkDeGradle, join(salida, archivo));
+  const sha256 = createHash('sha256').update(readFileSync(join(salida, archivo))).digest('hex');
+  const notas = d.entorno.MORPHIQ_NOTAS || `Versión ${cliente.version}`;
+  writeFileSync(join(salida, 'android.json'), `${JSON.stringify(fichaDeActualizacion(cliente, archivo, sha256, notas), null, 2)}
+`);
+  return { archivo, salida, sha256 };
 }
 
 if (process.argv[1] === fileURLToPath(import.meta.url)) {

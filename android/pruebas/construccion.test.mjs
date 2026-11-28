@@ -91,8 +91,8 @@ test('el archivo de depuración dice «depuracion» y no se parece al bueno', ()
 });
 
 test('construir la depuración no pide firma, no toca android.json y no se publica', () => {
-  const inicio = CONSTRUIR.indexOf('function construirDepuracion');
-  const fin = CONSTRUIR.indexOf('function construir(id)');
+  const inicio = CONSTRUIR.indexOf('export function construirDepuracion');
+  const fin = CONSTRUIR.indexOf('export function construir(');
   assert.ok(inicio >= 0 && fin > inicio);
   const cuerpo = CONSTRUIR.slice(inicio, fin);
   assert.match(cuerpo, /assembleDebug/);
