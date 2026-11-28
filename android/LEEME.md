@@ -11,19 +11,20 @@ los guiones usan `%LOCALAPPDATA%\Android\Sdk`.
 ```bash
 cd android
 npm install
-MORPHIQ_FIRMA="<ruta>/firma.properties" npm run construir -- <cliente>   # APK firmada → salida/
+MORPHIQ_FIRMA="<ruta>/firma.properties" npm run construir -- don-poncho         # APK firmada → salida/
+MORPHIQ_FIRMA_<ID>="<ruta>/firma.properties" npm run construir -- <cliente>     # otro cliente → salida-<id>/ (p. ej. MORPHIQ_FIRMA_MORPHIQ)
 npm run probar -- <cliente>                                               # pruebas JVM (JUnit)
 ```
 
 `firma.properties` (llaves `storeFile`, `storePassword`, `keyAlias`, `keyPassword`) vive FUERA del
 repo; sin `MORPHIQ_FIRMA` el build `release` se detiene con un mensaje y nunca firma con la llave de
-depuración. `salida/` queda con `POS-<cliente>-<version>.apk` y `android.json` (con el sha256 real),
+depuración. la carpeta del cliente (`salida/` en don-poncho, `salida-<id>/` en los demás; construir uno no toca lo de otro) queda con `POS-<cliente>-<version>.apk` y `android.json` (con el sha256 real),
 que se sube al canal de GitHub Releases del cliente.
 
 ## Variante de depuración (sólo para Miguel y para quien depura)
 
 `npm run construir:depuracion -- <cliente>` (o `node scripts/construir.mjs <cliente> --depuracion`) corre `assembleDebug` y deja
-`salida/POS-<cliente>-<version>-depuracion.apk`. Es OTRA app: paquete `<appId>.debug`, nombre «<nombre del cliente> ·
+`salida-<id>/…-depuracion.apk` (`salida/` en don-poncho). Es OTRA app: paquete `<appId>.debug`, nombre «<nombre del cliente> ·
 depuración», firmada con la llave de depuración local de Android (no pide `MORPHIQ_FIRMA`), con el WebView
 depurable (`chrome://inspect` por USB) y sin buscar actualizaciones. La `release` nunca es depurable
 (`debuggable false` y `setWebContentsDebuggingEnabled(BuildConfig.DEBUG)`; lo vigila `pruebas/construccion.test.mjs`).

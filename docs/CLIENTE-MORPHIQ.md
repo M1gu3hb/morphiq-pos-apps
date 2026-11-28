@@ -72,9 +72,9 @@ Todas las cifras son de esta máquina; «antes» es `origin/main` (con el mismo 
 ### Don Poncho no cambia, byte por byte
 
 ```
-bash D:/mpos-tmp/par2/apps/generar.sh <árbol de origin/main> D:/mpos-tmp/par2/apps/antes   don-poncho
-bash D:/mpos-tmp/par2/apps/generar.sh <árbol de la rama>     D:/mpos-tmp/par2/apps/despues don-poncho
-diff -r D:/mpos-tmp/par2/apps/antes D:/mpos-tmp/par2/apps/despues      →  (vacío)
+bash <carpeta-de-trabajo>/generar.sh <árbol de origin/main> <carpeta-de-trabajo>/antes   don-poncho
+bash <carpeta-de-trabajo>/generar.sh <árbol de la rama>     <carpeta-de-trabajo>/despues don-poncho
+diff -r <carpeta-de-trabajo>/antes <carpeta-de-trabajo>/despues      →  (vacío)
 ```
 
 `generar.sh` corre `scripts/preparar-cliente.mjs don-poncho`, `android/scripts/preparar.mjs don-poncho` (recursos de
@@ -142,21 +142,78 @@ imágenes y rutas) y copia todo a las dos carpetas (43 archivos). Los dos árbol
 
 ## 4 · Cómo se compiló (sin firmar y sin publicar)
 
-- **Windows, hecho:** `node herramientas/construir.js morphiq` (en `electron/`) → `salida/Morphiq-POS-Setup-1.0.2.exe`
+- **Windows, hecho:** `node herramientas/construir.js morphiq` (en `electron/`) → `salida-morphiq/Morphiq-POS-Setup-1.0.2.exe`
   (121 980 177 bytes), su `.blockmap` y `latest.yml` (anuncia 1.0.2). Sin firma de código, como el de Don Poncho. Dentro
   del `app.asar`: `generado/cliente.json` es el de Morphiq y no hay rastro de Don Poncho en lo propio de la app
   (se revisó con `asar extract` y `grep`; quedaban dos comentarios de `archivos.js`, ya corregidos en el código; el `.exe` de prueba es anterior a esa corrección). Los instaladores
-  no se subieron al repo (`salida/` está en `.gitignore`).
+  no se subieron al repo (`salida/` y `salida-*/` están en `.gitignore`).
 - **Android, hecho hasta la depuración:** `npm run construir:depuracion -- morphiq` →
-  `salida/Morphiq-POS-1.0.2-depuracion.apk` (4 608 060 bytes). `aapt dump badging`: paquete
+  `salida-morphiq/Morphiq-POS-1.0.2-depuracion.apk` (4 608 060 bytes). `aapt dump badging`: paquete
   `mx.morphiq.pos.maestro.debug`, versión 1.0.2-depuracion (código 4), nombre «Morphiq POS · depuración», con el
-  filtro USB. **No se construyó el `.apk` de release**: pide el keystore (`MORPHIQ_FIRMA`), que no se tocó.
+  filtro USB. **No se construyó el `.apk` de release**: pide el keystore (`MORPHIQ_FIRMA_MORPHIQ`), que no se tocó.
 
 ## 5 · Pasos para la dirección (sin secretos)
 
 Versión propuesta para el primer release: **1.0.2 (versionCode 4)**. `version.json` es de todos los clientes: subirlo
-cambiaría también lo generado para Don Poncho, y eso no se tocó en esta fase. El tag es `morphiq-v1.0.2` y el canal
-`canal-morphiq`.
+cambiaría también lo que arma Don Poncho en su próxima construcción (no su canal ya publicado), y eso no se tocó. El
+tag es `morphiq-v1.0.2` y el canal `canal-morphiq`.
+
+### Orden completo de publicación (y qué no se puede deshacer)
+
+| # | Paso | Se deshace |
+| --- | --- | --- |
+| 0 | Pruebas y `preparar` | Sí (no publica nada) |
+| 1 | **Crear la llave propia del maestro y escribir su huella pública en la ficha** | **IRREVERSIBLE**: ver abajo |
+| 2 | `.exe` (Windows) | Sí (es un archivo local) |
+| 3 | APK firmada (Android) | Sí mientras no se instale; la llave que la firma, no |
+| 4 | `SHA256SUMS.txt` | Sí |
+| 5 | Canal `canal-morphiq` | **Difícil de deshacer** con apps instaladas: lo que digan `latest.yml` y `android.json` lo siguen las apps |
+| 6 | Release `morphiq-v1.0.2` | Sí (se borra el release) |
+| 7 | Proyecto de Vercel `morphiq-apps` | Sí (*Instant Rollback* o borrar el proyecto) |
+
+- **Irreversible: la llave con la que se firma la APK.** Una vez que una APK firmada con ella está instalada en un
+  aparato, Android sólo deja actualizar encima con la MISMA llave; cambiarla obliga a desinstalar y reinstalar. Y si se
+  pierde, esas instalaciones no se pueden actualizar nunca. Respaldo de la llave: fuera del repo y fuera de esta
+  máquina, antes de publicar nada.
+- **Difícil de deshacer: el canal.** Con apps instaladas, un `latest.yml` o un `android.json` equivocado (de otro
+  cliente, con otra versión) se propaga solo a todas. Suban siempre desde la carpeta del cliente
+  (`electron/salida-morphiq/`, `android/salida-morphiq/`; `salida/` es sólo de Don Poncho) y revisen que el archivo sea
+  el suyo antes de subir.
+- El resto (releases, proyecto de Vercel) se borra o se revierte.
+
+### La llave propia del maestro (paso 1)
+
+El maestro firma con **su propia llave**, distinta de la de Don Poncho: cada app tiene su radio de daño y su ciclo de
+vida. Comandos (sin valores; la contraseña y la ruta las escribe la dirección, nunca van al repo ni a un registro):
+
+```bash
+# 1a · Crear el keystore (fuera del repo). Pide las contraseñas en la terminal.
+keytool -genkeypair -v -keystore "<ruta-fuera-del-repo>/morphiq.jks" -alias "<alias>" \
+  -keyalg RSA -keysize 4096 -validity 10000
+
+# 1b · firma.properties (fuera del repo) con estas cuatro líneas, llenadas por la dirección:
+#      storeFile=<ruta-fuera-del-repo>/morphiq.jks
+#      storePassword=<…>
+#      keyAlias=<alias>
+#      keyPassword=<…>
+
+# 1c · Sacar la huella PÚBLICA (SHA-256) del certificado:
+keytool -list -v -keystore "<ruta-fuera-del-repo>/morphiq.jks" -alias "<alias>"
+#      → copiar la línea «SHA256:» (64 dígitos hexadecimales, con o sin dos puntos)
+```
+
+La huella es pública (no es la llave): se escribe en `clientes/morphiq.json`, campo **`firmaSha256`** (el campo
+`firma` ya es el texto del copyright «Hecho por MORPHIQ»; por eso la huella tiene su propio campo). Está declarado y
+**vacío** a propósito: mientras esté vacío, la construcción del release de Morphiq se niega con «falta `firmaSha256`
+en la ficha: la dirección la escribe al crear la llave» (la depuración sí construye). Con la huella escrita,
+`construir.mjs` compara la del APK firmado (`apksigner verify --print-certs`, de las build-tools del SDK) contra la
+de la ficha ANTES de copiar nada a la carpeta de salida, y falla si no coincide.
+
+La firma es **por cliente**: Don Poncho sigue con `MORPHIQ_FIRMA`; Morphiq usa `MORPHIQ_FIRMA_MORPHIQ` y
+`MORPHIQ_FIRMA` a secas **no** se acepta para él (falla diciendo cuál poner). Así una terminal con la llave de un
+cliente no firma la app de otro.
+
+### Los comandos
 
 Desde la raíz del repo (`morphiq-pos-apps`), con la rama ya integrada:
 
@@ -167,20 +224,20 @@ npm test
 (cd android && npm ci && npm run probar:puente && npm run probar -- morphiq)
 (cd descargas && npm ci && npm test && CLIENTE=morphiq npm run build:local && CLIENTE=morphiq npm run e2e)
 
-# 1 · Preparar el cliente (lo hacen solos los comandos de abajo; sirve para revisar lo generado)
+# 0b · Preparar el cliente (lo hacen solos los comandos de abajo; sirve para revisar lo generado)
 node scripts/preparar-cliente.mjs morphiq
 
-# 2 · Windows: instalador, latest.yml y blockmap en electron/salida/
+# 2 · Windows: instalador, latest.yml y blockmap en electron/salida-morphiq/
 (cd electron && npm ci && npm run construir -- morphiq)
 
-# 3 · Android: APK firmada y android.json en android/salida/
+# 3 · Android: APK firmada y android.json en android/salida-morphiq/ (con la llave del paso 1)
 #     firma.properties (storeFile, storePassword, keyAlias, keyPassword) vive FUERA del repo
-(cd android && npm ci && MORPHIQ_FIRMA="<ruta>/firma.properties" MORPHIQ_NOTAS="Primera versión de Morphiq POS" npm run construir -- morphiq)
+(cd android && npm ci && MORPHIQ_FIRMA_MORPHIQ="<ruta>/firma.properties" MORPHIQ_NOTAS="Primera versión de Morphiq POS" npm run construir -- morphiq)
 
 # 4 · Huellas: una carpeta con los dos instaladores y su SHA256SUMS.txt (formato «huella *archivo»)
 mkdir -p salida-morphiq
-cp electron/salida/Morphiq-POS-Setup-1.0.2.exe electron/salida/Morphiq-POS-Setup-1.0.2.exe.blockmap electron/salida/latest.yml salida-morphiq/
-cp android/salida/Morphiq-POS-1.0.2.apk android/salida/android.json salida-morphiq/
+cp electron/salida-morphiq/Morphiq-POS-Setup-1.0.2.exe electron/salida-morphiq/Morphiq-POS-Setup-1.0.2.exe.blockmap electron/salida-morphiq/latest.yml salida-morphiq/
+cp android/salida-morphiq/Morphiq-POS-1.0.2.apk android/salida-morphiq/android.json salida-morphiq/
 (cd salida-morphiq && sha256sum --binary Morphiq-POS-Setup-1.0.2.exe Morphiq-POS-1.0.2.apk > SHA256SUMS.txt)
 
 # 5 · El canal de actualización: lo que leen las apps instaladas (latest.yml, android.json y los dos instaladores)
@@ -199,13 +256,13 @@ Versiones siguientes: construir (pasos 2 a 4), subir al canal con `gh release up
 Los `.exe` y los `.apk` del canal son los que descargan las apps al actualizarse (la URL del instalador es relativa al
 canal); los del release `morphiq-vX.Y.Z` son los de la página.
 
-Firmar el APK: Android sólo deja actualizar encima si se firma siempre con la misma llave. Hay que decidir ya si se usa
-la misma que la de Don Poncho o una de Morphiq, porque después no se puede cambiar sin que se desinstale la app.
-
 ### Página de descargas de Morphiq (Vercel)
 
-La construye y la despliega la dirección en un proyecto de Vercel propio. **Primero tiene que existir el canal**
-(paso 5): al construir se lee la versión vigente, y si no hay ninguna la construcción falla a propósito.
+La construye y la despliega la dirección en un proyecto de Vercel propio. **Antes de su primera construcción tienen que
+existir el canal (paso 5) Y el release de la versión (paso 6)**: al construir se lee la versión vigente del release
+`morphiq-v<versión>`, y si no existe (o sólo existe el canal) la construcción falla a propósito con «No se pudo leer
+ninguna versión». **Si Vercel salta el primer despliegue** (su `ignoreCommand` no ve cambios en `descargas/` ni en
+`clientes/`), se redespliega a mano desde el panel de Vercel (*Redeploy*), una vez hechos los pasos 5 y 6.
 
 - Nombre sugerido del proyecto: `morphiq-apps` (equipo `mh-astral-systems`), repo `M1gu3hb/morphiq-pos-apps`, rama `main`.
 - *Root Directory*: `descargas`. *Framework*: Other.
@@ -238,6 +295,9 @@ La construye y la despliega la dirección en un proyecto de Vercel propio. **Pri
 ## 7 · Lo que también le aplica a Don Poncho
 
 - El filtro USB del DP-24 ya es suyo (viene de su rama): el merge sólo lo iguala en el maestro. Sigue sin subir de versión.
+  **La próxima construcción de Don Poncho desde `main` llevará ese filtro USB del DP-24** (`USB_DEVICE_ATTACHED`,
+  clases 7 y 255; la 255 es amplia: cualquier dispositivo de esa clase trae la app al frente). Se prueba en su aparato
+  (el iMin) con la impresora USB ANTES de publicar esa versión, y se acota a fabricante/producto cuando se conozcan.
 - Las apps de Don Poncho no cambian en nada observable; lo que sí cambia al integrar esta rama:
   - los comandos de construcción **ya no tienen cliente por omisión**: `npm run construir -- don-poncho` (Android y
     Windows) o `CLIENTE=don-poncho` (descargas);
@@ -247,3 +307,84 @@ La construye y la despliega la dirección en un proyecto de Vercel propio. **Pri
     desplegar una vez la misma página (inofensivo).
 - Si Don Poncho quiere la misma comprobación por cliente que se agregó aquí (`clientes.test.*`, `scripts/pruebas`),
   ya la tiene al integrar esta rama: corre sobre las dos fichas.
+
+## 8 · Arreglos de la revisión
+
+Cambios pedidos por la revisión de la rama (commits `PAR-2.F3.5` a `PAR-2.F3.8`). Regla de oro: **nada de Don Poncho
+cambia**; `clientes/don-poncho.json` y `clientes/don-poncho/` no se tocaron.
+
+### Qué se arregló
+
+| Hallazgo | Arreglo | Dónde |
+| --- | --- | --- |
+| H-1 · la salida era compartida | Cada cliente escribe en su carpeta: `salida/` (don-poncho, como siempre) y `salida-<id>/` (los demás), en `electron/` y en `android/`; el borrado previo sólo toca la suya | `compartido/salida.cjs`, `electron/electron-builder.config.js`, `electron/herramientas/construir.js`, `android/scripts/construir.mjs` |
+| H-2 · una sola llave para todos | `don-poncho` lee `MORPHIQ_FIRMA`; los demás `MORPHIQ_FIRMA_<ID>` y `MORPHIQ_FIRMA` a secas no vale para ellos. La ficha puede declarar `firmaSha256` y se compara con la de la APK firmada (`apksigner verify --print-certs`) antes de copiar nada; en un cliente nuevo es obligatoria para el release | `android/scripts/construir.mjs`, `clientes/morphiq.json` (declarada y vacía) |
+| H-3 · validación duplicada | Una sola, compartida por `preparar-cliente`, Electron, Android y descargas; y una prueba que exige `id`, `appId`, `dominio`, `canal` y `repo+canal` únicos | `compartido/ficha.mjs`, `scripts/pruebas/ficha.test.mjs` |
+| H-4, H-6, H-5 · la guía | Pasos 5 y 6 antes de la página, redespliegue a mano, sin rutas locales, orden de publicación con lo irreversible, comandos de la llave propia, nota del filtro USB del DP-24 | esta guía (§5 y §7) |
+
+Una diferencia con lo pedido: la ficha ya trae `firma` como texto (el copyright «Hecho por MORPHIQ») y la ficha de
+Don Poncho no se toca, así que la huella no puede ser `firma.sha256`: es el campo propio **`firmaSha256`**. El mensaje
+de la negativa dice `falta` + `firmaSha256`.
+
+### Evidencia (comando → resultado)
+
+Antes = rama en `0c541a5`; después = esta rama. Todo con los dos clientes.
+
+| Comando | Antes | Después |
+| --- | --- | --- |
+| `cd electron && npm test` | 139 pruebas, 138 ok, 1 omitida | 142 pruebas, 141 ok, 0 fallan, 1 omitida |
+| `cd android && npm run probar:puente` | 52 ok | 66 ok, 0 fallan |
+| Android JUnit, `gradlew --offline cleanTestDebugUnitTest testDebugUnitTest` (sin red) con `generado` de don-poncho y de morphiq | 134 ok | 134 ok y 134 ok, 0 fallan, 0 omitidas |
+| `cd descargas && npm test` | 58 ok | 58 ok |
+| `npm test` (raíz) | 7 ok | 47 ok, 0 fallan |
+
+La prueba de la construcción de Android usa los bordes simulados (Gradle, `cap sync`, `preparar` y un `apksigner`
+simulado que contesta la huella que se le diga): no se firmó nada, no se tocó ninguna llave, nada salió a la red real.
+
+### Mutantes (se rompió a mano la línea que arregla; la prueba se puso roja; se restauró desde una copia)
+
+| Línea rota | Pruebas que se pusieron rojas |
+| --- | --- |
+| `salida.cjs`: la carpeta es siempre `salida` | 3 de 4 de `android/pruebas/salida.test.mjs` |
+| `electron-builder.config.js`: `output: 'salida'` fijo | 2 de 3 de `electron/pruebas/salida.test.js` |
+| `construir.mjs`: leer siempre `MORPHIQ_FIRMA` | 6 de `firma.test.mjs` |
+| `construir.mjs`: no comparar la huella | 3 de `firma.test.mjs` |
+| `construir.mjs`: no exigir la huella a un cliente nuevo | 1 de `firma.test.mjs` |
+| `ficha.mjs`: no exigir `id` = nombre de archivo | falla `ficha.test.mjs` |
+| `ficha.mjs`: no validar `releases.canal` | 2 de `ficha.test.mjs` |
+| `morphiq.json`: el `canal` de Don Poncho | las 2 pruebas de unicidad de canal |
+| `morphiq.json`: el `appId` de Don Poncho | la de unicidad de `appId` |
+
+### Don Poncho, byte por byte
+
+Se sacaron con `git archive` los árboles de `origin/main` («antes») y de esta rama («después») y en cada uno se corrió
+`scripts/preparar-cliente.mjs don-poncho`, `android/scripts/preparar.mjs don-poncho` y `descargas/construir.mjs` (con
+el mismo GitHub falso local; el «antes» lleva el mismo parche de `construir.mjs` y `montar.mjs` que ya se explicó en
+§3):
+
+```
+diff -r antes despues                                  →  (vacío; 43 archivos, mismo sha256 del conjunto)
+git diff origin/main HEAD -- clientes/don-poncho.json clientes/don-poncho   →  0 líneas
+configuración de electron-builder evaluada con la ficha de don-poncho      →  idéntica (output = "salida", artifactName, canal)
+git diff origin/main HEAD -- android/android/app/build.gradle              →  0 líneas
+```
+
+Cubre `electron/generado`, `android/generado`, `android/www`, `capacitor.config.json`, los recursos de Android
+(`generado/` y `generado-debug/`), la página de descargas (`.vercel/output`), el nombre del instalador y de la APK, y
+la carpeta de salida (`salida/`).
+
+### Lo que no se cerró
+
+- `apksigner` real: la comparación de la huella se probó con un `apksigner` simulado y su salida de texto; no se corrió
+  el de verdad (no hay llave del maestro ni se firmó nada). Hay que probarla con la primera APK firmada.
+- La llave propia del maestro y su huella: las crea la dirección (§5); `firmaSha256` queda vacía.
+- `descargas/src/cliente.mjs` ahora importa `../../compartido/ficha.mjs` (fuera de su carpeta): el proyecto de Vercel
+  necesita «incluir archivos fuera del Root Directory» (lo normal), igual que ya lo necesita para leer `../clientes`.
+  No se desplegó nada para comprobarlo.
+- `version.json` sigue compartido (H-6): sólo se documenta.
+
+### Lo que también le aplica a Don Poncho
+
+- Su carpeta de salida y su variable de firma no cambian; el control de la huella existe para él pero es opcional
+  (si algún día declara `firmaSha256` en su ficha, también se compara).
+- La próxima construcción de Don Poncho desde `main` lleva el filtro USB del DP-24: probarlo en su aparato antes de publicar.
