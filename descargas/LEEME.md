@@ -1,7 +1,7 @@
 # Descargas
 
 La página para bajar las apps de un cliente desde cualquier navegador, aunque sea viejo: en los POS,
-abrir Chrome, teclear la dirección corta y descargar. **Don Poncho:** <https://don-poncho-apps.vercel.app>
+abrir Chrome, teclear la dirección corta y descargar. Hay una página por cliente: **Don Poncho:** <https://don-poncho-apps.vercel.app>; **Morphiq** (el maestro): su proyecto de Vercel se arma como dice `docs/CLIENTE-MORPHIQ.md`.
 
 | Ruta | Qué hace |
 | --- | --- |
@@ -43,25 +43,30 @@ entera pesa unos 25 KB (el logo se reduce al construir).
 
 ## Otro cliente
 
-Todo sale de `clientes/<id>.json` (nombre, colores, logo, ícono, URL del POS, repo y canal). Para otro
-cliente: un proyecto nuevo en Vercel conectado a este repo, con *Root Directory* `descargas` y la
-variable `CLIENTE=<id>`.
+Todo sale de `clientes/<id>.json` (nombre, colores, logo, ícono, URL del POS, repo y canal; el prefijo de
+las etiquetas de versión es `<id>-v` y los instaladores se llaman como el cliente: `POS-Don-Poncho-Setup-x.y.z.exe`,
+`Morphiq-POS-x.y.z.apk`). Para otro cliente: un proyecto nuevo en Vercel conectado a este repo, con *Root
+Directory* `descargas` y la variable `CLIENTE=<id>`. **Antes de desplegar tiene que existir el canal del
+cliente** (`canal-<id>` con `latest.yml` y `android.json`): al construir se lee la versión vigente y, si no hay
+ninguna, la construcción falla a propósito.
 
 ## Probar
 
 ```bash
 npm ci
-CLIENTE=don-poncho npm run build
-npm test
-npm run e2e
+npm test                                     # unitarias, de todos los clientes
+CLIENTE=<id> npm run build:local             # construye contra un GitHub FALSO (no toca GitHub)
+CLIENTE=<id> npm run e2e                     # Playwright contra la página construida en local
 ```
+
+`CLIENTE=<id> npm run build` (sin `:local`) es lo que corre Vercel: lee el GitHub de verdad.
 
 `npm run e2e` levanta un GitHub falso con la versión 9.9.9 (comprueba que la página la ofrece sin
 desplegar) y una copia con GitHub caído (comprueba que usa la última conocida). Contra producción:
 
 ```bash
-BASE_URL=https://don-poncho-apps.vercel.app npm run e2e
-BASE_URL=https://don-poncho-apps.vercel.app npm run humo
+CLIENTE=<id> BASE_URL=<la página desplegada del cliente> npm run e2e
+BASE_URL=<la página desplegada del cliente> npm run humo
 ```
 
 `npm run humo` sigue los 302 hasta el archivo real y comprueba que existe (HEAD 200) y su tamaño.
@@ -72,6 +77,6 @@ BASE_URL=https://don-poncho-apps.vercel.app npm run humo
   `main`. Variable `CLIENTE=don-poncho` (no es secreta). **No hay tokens ni secretos.**
 - `construir.mjs` deja todo en `.vercel/output` (Build Output API): los estáticos en `static/` y una
   sola función en `functions/index.func/`.
-- Sólo se despliega cuando cambia `descargas/` o `clientes/` (`ignoreCommand` de `vercel.json`).
+- Sólo se despliega cuando cambia `descargas/`, `clientes/` o `compartido/` (`ignoreCommand` de `vercel.json`).
 - **Volver atrás:** en Vercel, *Deployments* → el despliegue anterior → *Instant Rollback*. Una
   versión mala de la app se arregla en los Releases, no aquí.

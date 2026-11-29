@@ -1,0 +1,21 @@
+{
+  "id": "morphiq",
+  "nombre": "Morphiq POS",
+  "nombreCorto": "Morphiq",
+  "appId": "mx.morphiq.pos.maestro",
+  "url": "https://www.pos-mh-astral-systems.com",
+  "dominio": "www.pos-mh-astral-systems.com",
+  "colores": {
+    "fondo": "#1a1d23",
+    "texto": "#eef2f8",
+    "acento": "#0166e4"
+  },
+  "icono": "morphiq/icono-512.png",
+  "logo": "morphiq/logo.png",
+  "releases": {
+    "repo": "M1gu3hb/morphiq-pos-apps",
+    "canal": "canal-morphiq"
+  },
+  "firma": "Hecho por MORPHIQ",
+  "firmaSha256": "A2:C0:8C:11:FB:79:29:7C:F1:84:40:B4:49:3B:DB:32:F4:9D:44:65:40:E4:6A:AD:F0:52:F4:41:EF:17:1D:8E"
+}

@@ -1,12 +1,14 @@
 import { defineConfig } from '@playwright/test';
+import { FICHA, REPO } from './cliente.mjs';
 
 /**
- * En local (antes: CLIENTE=don-poncho npm run build) levanta tres servidores:
+ * Se corre con el cliente a probar: CLIENTE=<id> npm run e2e (el id de clientes/<id>.json).
+ * En local (antes: CLIENTE=<id> npm run build:local, que construye contra un GitHub falso) levanta tres servidores:
  *   3211  un GitHub falso con la versión 9.9.9
  *   3210  la página leyendo el GitHub falso
  *   3212  la página con GitHub caído (un puerto donde no escucha nadie)
  *
- * Contra producción: BASE_URL=https://don-poncho-apps.vercel.app npm run e2e
+ * Contra producción: CLIENTE=<id> BASE_URL=<la página desplegada del cliente> npm run e2e
  * (sólo corren las pruebas que no dependen del GitHub falso).
  */
 const PRODUCCION = process.env.BASE_URL;
@@ -38,7 +40,7 @@ export default defineConfig({
         {
           command: 'node herramientas/github-falso.mjs',
           cwd: '..',
-          url: 'http://127.0.0.1:3211/M1gu3hb/morphiq-pos-apps/releases/download/canal-don-poncho/latest.yml',
+          url: `http://127.0.0.1:3211/${REPO}/releases/download/${FICHA.releases.canal}/latest.yml`,
           reuseExistingServer: false,
           env: { PUERTO: '3211' },
         },

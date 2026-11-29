@@ -15,7 +15,7 @@
  *     diagnóstico, ajustes del aparato y actualización. LA ÚNICA EXCEPCIÓN (Windows 1.0.2) es
  *     `archivos`: guardar el PDF de un corte y abrir la carpeta donde se guardan, con TRES cerrojos:
  *       a) SÓLO PDF: el contenido debe empezar con la firma `%PDF-` y no pasar de 20 MiB.
- *       b) SÓLO esa carpeta: `Documentos\POS Don Poncho\Cortes\AAAA-MM\`. La página NO da nombre ni
+ *       b) SÓLO esa carpeta: `Documentos\<nombre del cliente>\Cortes\AAAA-MM\`. La página NO da nombre ni
  *          ruta: da el folio y la fecha del corte, la app los valida con expresiones estrictas y arma
  *          ella `Corte-<folio>-<AAAA-MM-DD>.pdf`; y comprueba que el destino quede dentro de la carpeta.
  *          `abrirCarpeta()` no recibe ruta: abre esa carpeta y ninguna otra.
@@ -295,9 +295,9 @@ export type ResultadoDeCarpeta =
 
 /** Windows 1.0.2. Ninguna función lanza por un fallo: el motivo viene en el resultado. */
 export interface ArchivosDeCortes {
-  /** Guarda el PDF en `Documentos\POS Don Poncho\Cortes\AAAA-MM\Corte-<folio>-<fecha>.pdf`. Guardar el mismo corte otra vez no duplica. */
+  /** Guarda el PDF en `Documentos\<nombre del cliente>\Cortes\AAAA-MM\Corte-<folio>-<fecha>.pdf`. Guardar el mismo corte otra vez no duplica. */
   guardar(corte: CorteParaGuardar): Promise<ResultadoDeGuardado>;
-  /** Abre en el Explorador `Documentos\POS Don Poncho\Cortes` (la crea si falta). SIN parámetros: no acepta ruta. */
+  /** Abre en el Explorador `Documentos\<nombre del cliente>\Cortes` (la crea si falta). SIN parámetros: no acepta ruta. */
   abrirCarpeta(): Promise<ResultadoDeCarpeta>;
 }
 

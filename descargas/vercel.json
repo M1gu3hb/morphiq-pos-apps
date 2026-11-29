@@ -3,5 +3,5 @@
   "framework": null,
   "installCommand": "npm ci",
   "buildCommand": "npm run build",
-  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ../clientes"
+  "ignoreCommand": "git diff --quiet HEAD^ HEAD -- . ../clientes ../compartido"
 }

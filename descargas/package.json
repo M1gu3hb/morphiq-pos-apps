@@ -9,6 +9,7 @@
   },
   "scripts": {
     "build": "node construir.mjs",
+    "build:local": "node herramientas/construir-local.mjs",
     "local": "node herramientas/servidor-local.mjs",
     "test": "node --test \"pruebas/**/*.test.mjs\"",
     "e2e": "playwright test -c e2e/playwright.config.mjs",

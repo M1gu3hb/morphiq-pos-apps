@@ -8,7 +8,11 @@ import { preparar } from './preparar.mjs';
 const AQUI = join(dirname(fileURLToPath(import.meta.url)), '..');
 const ES_WINDOWS = process.platform === 'win32';
 
-preparar(process.argv[2] ?? 'don-poncho');
+if (!process.argv[2]) {
+  console.error('Uso: npm run probar -- <cliente>   (el cliente se dice siempre: no hay uno por omisión)');
+  process.exit(2);
+}
+preparar(process.argv[2]);
 const entorno = { ...process.env };
 if (!entorno.ANDROID_HOME && !entorno.ANDROID_SDK_ROOT && process.env.LOCALAPPDATA) {
   entorno.ANDROID_HOME = join(process.env.LOCALAPPDATA, 'Android', 'Sdk');

@@ -5,6 +5,7 @@
  */
 const cliente = require('./generado/cliente.json');
 const { afterPack } = require('./herramientas/fuses');
+const { carpetaDeSalida } = require('../compartido/salida.cjs');
 
 const legado = process.env.MORPHIQ_LEGADO === '1';
 const ELECTRON_LEGADO = '22.3.27';
@@ -17,7 +18,8 @@ module.exports = {
   productName: cliente.nombre,
   copyright: cliente.firma,
   ...(legado ? { electronVersion: ELECTRON_LEGADO } : {}),
-  directories: { output: 'salida' },
+  // Cada cliente tiene su carpeta (don-poncho: `salida`; los demás: `salida-<id>`): construir uno no pisa lo de otro.
+  directories: { output: carpetaDeSalida(cliente.id) },
   files: ['principal/**', 'precarga/**', 'generado/**', 'package.json', '!**/*.map'],
   extraMetadata: {
     version: cliente.version,

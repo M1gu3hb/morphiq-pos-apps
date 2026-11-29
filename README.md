@@ -7,13 +7,13 @@ demás (pantallas, cobros, cortes) vive en la web del POS.
 
 | Carpeta | Qué es |
 | --- | --- |
-| `clientes/` | Lo que cambia por cliente: nombre, ícono, URL y dominio permitido (`<id>.json`). |
+| `clientes/` | Lo que cambia por cliente: nombre, ícono, colores, URL y dominio permitido (`<id>.json`). Hoy: `don-poncho` y `morphiq` (el maestro). |
 | `puente/contrato.d.ts` | `window.MorphiqApp`: la misma interfaz en las dos apps. |
 | `compartido/pantallas/` | Diagnóstico, Sin internet y Acerca de: las mismas en las dos apps. |
 | `electron/` | La app de Windows (`.exe`, instalador NSIS por usuario). |
 | `android/` | La app de Android (`.apk`, Capacitor y un plugin propio en Kotlin). |
 | `scripts/` | Preparar un cliente y publicar un release. |
-| `descargas/` | La página para bajar las apps desde cualquier navegador (Vercel): <https://don-poncho-apps.vercel.app>. |
+| `descargas/` | La página para bajar las apps desde cualquier navegador (Vercel), una por cliente (Don Poncho: <https://don-poncho-apps.vercel.app>; Morphiq: ver `docs/CLIENTE-MORPHIQ.md`). |
 
 ## Este repositorio es público y no lleva ningún secreto
 
@@ -30,8 +30,10 @@ variable de entorno al compilar; ver `android/LEEME.md`).
 - El puente no da acceso a archivos ni a comandos del sistema: sólo imprimir, cajón, diagnóstico,
   ajustes del aparato y actualización. **Única excepción (Windows 1.0.2):** `MorphiqApp.archivos`
   guarda el PDF de un corte y abre su carpeta, con tres cerrojos: sólo PDF (firma `%PDF-` y tope de
-  20 MiB), sólo `Documentos\POS Don Poncho\Cortes\AAAA-MM\` (la página no da nombre ni ruta: la app
+  20 MiB), sólo `Documentos\<nombre del cliente>\Cortes\AAAA-MM\` (la página no da nombre ni ruta: la app
   arma `Corte-<folio>-<fecha>.pdf` y comprueba que quede dentro) y sólo desde el origen de producción.
 - En las apps publicadas las herramientas de desarrollador están apagadas.
 
-Cómo instalar y configurar cada aparato: [`INSTALAR.md`](INSTALAR.md).
+Cómo instalar y configurar cada aparato: [`INSTALAR.md`](INSTALAR.md). El cliente Morphiq (el maestro): [`docs/CLIENTE-MORPHIQ.md`](docs/CLIENTE-MORPHIQ.md).
+
+El cliente se dice SIEMPRE al preparar o construir (`node scripts/preparar-cliente.mjs <cliente>`, `npm run construir -- <cliente>`, `CLIENTE=<id>`): no hay uno por omisión.

@@ -2,7 +2,7 @@
 /**
  * PREPARA LA APP DE ANDROID PARA UN CLIENTE.
  *
- *   node scripts/preparar.mjs don-poncho        (o: npm run preparar)
+ *   node scripts/preparar.mjs <cliente>        (o: npm run preparar -- <cliente>)
  *
  * 1. Corre `scripts/preparar-cliente.mjs` de la raíz: deja `generado/cliente.json`,
  *    `generado/icono.png` y `www/` (las pantallas internas).
