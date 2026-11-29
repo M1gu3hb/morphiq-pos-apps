@@ -9,7 +9,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { construir, construirDepuracion } from '../scripts/construir.mjs';
+import { construir, construirDepuracion, mensajeFinal } from '../scripts/construir.mjs';
 
 const RAIZ = join(dirname(fileURLToPath(import.meta.url)), '..', '..');
 const ficha = (id) => JSON.parse(readFileSync(join(RAIZ, 'clientes', `${id}.json`), 'utf8'));
@@ -107,6 +107,24 @@ test('la depuración de morphiq tampoco toca salida/ de don-poncho', () => {
     assert.deepEqual(contenido(salidaDp), antes);
     assert.equal(archivo, 'Morphiq-POS-1.0.2-depuracion.apk');
     assert.ok(existsSync(join(t.base, 'salida-morphiq', archivo)));
+  } finally {
+    t.limpiar();
+  }
+});
+
+test('R2-2 · el mensaje final dice la carpeta REAL: salida-<id>/ para morphiq, salida/ (como siempre) para don-poncho', () => {
+  const t = taller();
+  try {
+    const mq = construir('morphiq', t.dependencias('morphiq'));
+    const textoMq = mensajeFinal(mq);
+    assert.match(textoMq, /Listo: salida-morphiq\/Morphiq-POS-1\.0\.2\.apk/);
+    assert.ok(!/Listo: salida\//.test(textoMq), textoMq);
+    const dp = construir('don-poncho', t.dependencias('don-poncho'));
+    assert.equal(mensajeFinal(dp), `
+Listo: salida/${dp.archivo}
+sha256: ${dp.sha256}`);
+    const depuracion = construirDepuracion('morphiq', t.dependencias('morphiq'));
+    assert.match(mensajeFinal(depuracion), /Listo: salida-morphiq\/Morphiq-POS-1\.0\.2-depuracion\.apk/);
   } finally {
     t.limpiar();
   }

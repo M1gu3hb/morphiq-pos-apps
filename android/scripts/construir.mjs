@@ -198,6 +198,11 @@ export function construir(id, sobre = {}) {
   return { archivo, salida, sha256 };
 }
 
+/** Lo que la CLI imprime al terminar: la carpeta REAL donde quedó el archivo (la de ese cliente). */
+export function mensajeFinal({ archivo, salida, sha256 }) {
+  return `\nListo: ${basename(salida)}/${archivo}\nsha256: ${sha256}`;
+}
+
 if (process.argv[1] === fileURLToPath(import.meta.url)) {
   const argumentos = process.argv.slice(2);
   const id = argumentos.find((a) => !a.startsWith('--'));
@@ -207,8 +212,7 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     process.exit(2);
   }
   try {
-    const { archivo, sha256 } = depuracion ? construirDepuracion(id) : construir(id);
-    console.log(`\nListo: salida/${archivo}\nsha256: ${sha256}`);
+    console.log(mensajeFinal(depuracion ? construirDepuracion(id) : construir(id)));
     if (depuracion) console.log('Es la variante de DEPURACIÓN: no se sube al canal ni se instala al personal.');
   } catch (error) {
     console.error(error instanceof Error ? error.message : error);
