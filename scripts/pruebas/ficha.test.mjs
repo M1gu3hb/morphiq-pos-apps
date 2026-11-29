@@ -10,7 +10,7 @@ import { tmpdir } from 'node:os';
 import { dirname, join } from 'node:path';
 import test from 'node:test';
 import { fileURLToPath } from 'node:url';
-import { validarFicha } from '../../compartido/ficha.mjs';
+import { fichasQueSePisan, validarFicha } from '../../compartido/ficha.mjs';
 import { leerFicha as leerFichaDeDescargas, validarFicha as validarFichaDeDescargas } from '../../descargas/src/cliente.mjs';
 import { preparar, validarCliente } from '../preparar-cliente.mjs';
 
@@ -42,6 +42,20 @@ const FICHAS_MALAS = [
   ['ícono que no es .png', (f) => ({ ...f, icono: `${f.id}/icono.svg` }), /icono/],
   ['color que no es hexadecimal', (f) => ({ ...f, colores: { ...f.colores, acento: 'rojo' } }), /colores\.acento/],
   ['huella de firma mal formada', (f) => ({ ...f, firmaSha256: 'no-es-una-huella' }), /firmaSha256/],
+  // R2-3: dominio y url cambian JUNTOS, así que sólo la regla del host exacto puede rechazarlos.
+  ['dominio con comodín (y su url igual)', (f) => ({ ...f, dominio: '*.pos.com', url: 'https://*.pos.com' }), /host exacto/],
+  ['dominio con punto final (y su url igual)', (f) => ({ ...f, dominio: 'pos.example.com.', url: 'https://pos.example.com.' }), /host exacto/],
+  ['dominio de una sola etiqueta (y su url igual)', (f) => ({ ...f, dominio: 'localhost', url: 'https://localhost' }), /host exacto/],
+  // R2-4: la url no lleva puerto ni credenciales; el repo no sale de «dueño/repo».
+  ['url con puerto distinto de 443', (f) => ({ ...f, url: `https://${f.dominio}:8443` }), /puerto/],
+  ['url con usuario y clave', (f) => ({ ...f, url: `https://usuario:clave@${f.dominio}` }), /credenciales/],
+  ['releases.repo con ..', (f) => ({ ...f, releases: { ...f.releases, repo: '../repo' } }), /releases\.repo/],
+  ['releases.repo con .. en el segundo tramo', (f) => ({ ...f, releases: { ...f.releases, repo: 'dueno/..' } }), /releases\.repo/],
+  // R2-8: un nombre que Windows no admite como carpeta.
+  ['nombre reservado con extensión', (f) => ({ ...f, nombre: 'CON.txt' }), /nombre/],
+  ['nombre sólo de guiones', (f) => ({ ...f, nombre: '---' }), /nombre/],
+  ['nombre con carácter de control', (f) => ({ ...f, nombre: 'Cafe' }), /nombre/],
+  ['nombre con carácter de dirección de texto', (f) => ({ ...f, nombre: 'Caf‮Xe' }), /nombre/],
 ];
 
 for (const id of ['don-poncho', 'morphiq']) {
@@ -77,20 +91,33 @@ test('preparar() y leerFicha() de descargas rechazan una ficha con el id de otro
   }
 });
 
-/** Cada valor aparece una sola vez entre todas las fichas. */
-function unicos(nombre, valorDe) {
-  test(`único entre todas las fichas: ${nombre}`, () => {
-    const vistos = new Map();
-    for (const { archivo, ficha: f } of FICHAS) {
-      const valor = valorDe(f);
-      assert.ok(valor, `${archivo} no tiene ${nombre}`);
-      assert.ok(!vistos.has(valor), `${archivo} repite ${nombre} «${valor}» de ${vistos.get(valor)}`);
-      vistos.set(valor, archivo);
-    }
+test('las fichas reales no se pisan entre sí (id, nombre, appId, dominio, canal, repo+canal)', () => {
+  assert.deepEqual(fichasQueSePisan(FICHAS), []);
+});
+
+/** Una ficha de morphiq con cambios, junto a las reales de los demás clientes. */
+const conMorphiqCambiado = (cambios) => FICHAS.map((f) => (f.archivo === 'morphiq' ? { ...f, ficha: { ...f.ficha, ...cambios } } : f));
+const otra = () => FICHAS.find((f) => f.archivo !== 'morphiq').ficha;
+
+for (const [que, cambios, mensaje] of [
+  ['el mismo id', () => ({ id: otra().id }), /repite id /],
+  ['el mismo appId', () => ({ appId: otra().appId }), /appId/],
+  ['el appId del otro más .debug (la app de depuración del otro)', () => ({ appId: `${otra().appId}.debug` }), /appId/],
+  ['el mismo dominio', () => ({ dominio: otra().dominio }), /dominio/],
+  ['el mismo nombre (es la carpeta de los cortes)', () => ({ nombre: otra().nombre }), /nombre/],
+  ['el mismo nombre con otras mayúsculas (Windows no distingue)', () => ({ nombre: otra().nombre.toUpperCase() }), /nombre/],
+  ['el mismo canal', () => ({ releases: { repo: 'otro/repo', canal: otra().releases.canal } }), /canal/],
+  ['el mismo canal con otras mayúsculas', () => ({ releases: { repo: 'otro/repo', canal: otra().releases.canal.toUpperCase() } }), /canal/],
+]) {
+  test(`dos fichas con ${que} se detectan`, () => {
+    const pisadas = fichasQueSePisan(conMorphiqCambiado(cambios()));
+    assert.ok(pisadas.some((e) => mensaje.test(e)), JSON.stringify(pisadas));
   });
 }
-unicos('id', (f) => f.id);
-unicos('appId', (f) => f.appId);
-unicos('dominio', (f) => f.dominio);
-unicos('releases.canal', (f) => f.releases.canal);
-unicos('releases.repo + releases.canal', (f) => `${f.releases.repo}#${f.releases.canal}`);
+
+test('el appId de una ficha que termina en .debug choca con el appId de otra sin él (también al revés)', () => {
+  const base = FICHAS.map((f) => (f.archivo === 'morphiq' ? { ...f, ficha: { ...f.ficha, appId: `${otra().appId}.debug` } } : f));
+  assert.ok(fichasQueSePisan(base).length > 0);
+  const alReves = FICHAS.map((f) => (f.archivo === 'morphiq' ? f : { ...f, ficha: { ...f.ficha, appId: `${ficha('morphiq').appId}.debug` } }));
+  assert.ok(fichasQueSePisan(alReves).length > 0);
+});
