@@ -77,6 +77,6 @@ BASE_URL=<la página desplegada del cliente> npm run humo
   `main`. Variable `CLIENTE=don-poncho` (no es secreta). **No hay tokens ni secretos.**
 - `construir.mjs` deja todo en `.vercel/output` (Build Output API): los estáticos en `static/` y una
   sola función en `functions/index.func/`.
-- Sólo se despliega cuando cambia `descargas/` o `clientes/` (`ignoreCommand` de `vercel.json`).
+- Sólo se despliega cuando cambia `descargas/`, `clientes/` o `compartido/` (`ignoreCommand` de `vercel.json`).
 - **Volver atrás:** en Vercel, *Deployments* → el despliegue anterior → *Instant Rollback*. Una
   versión mala de la app se arregla en los Releases, no aquí.
